@@ -38,17 +38,13 @@
     const score = byId('course-xp');
     if (score) score.textContent = xp() + ' XP';
   }
-  const svgLogo = '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path class="logo-tile" d="M18 2 33 10v16l-15 8L3 26V10Z"/><path class="logo-wave" d="M8 19c4-12 7-12 10 0s7 12 10 0"/></svg>';
+  const svgLogo = '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><circle class="logo-tile" cx="18" cy="18" r="15"/><path class="logo-axes" d="M4 18h28M18 4v28"/><path class="logo-wave" d="M18 18 27 7m-2 0h2v3M24 18a6 6 0 0 0-2-5"/></svg>';
   const sections = [
-    ['map','◈','Карта','index.html'],['learn','▤','Уроки','index.html#learn'],['practice','✎','Задачи','practice.html'],
-    ['sandbox','⬡','Песочница','sandbox.html'],['sheet','☰','Шпаргалки','sheet.html'],['feynman','✦','Фейнман','feynman.html'],
-    ['goals','◎','Цели','goals.html']
+    ['map','θ','Карта','index.html'],['learn','sin','Уроки','index.html#learn'],['practice','=','Задачи','practice.html'],
+    ['sandbox','cos','Песочница','sandbox.html'],['sheet','π','Шпаргалки','sheet.html'],['feynman','?','Фейнман','feynman.html'],
+    ['goals','✓','Цели','goals.html']
   ];
-  const icons = [
-    'M-21 1 Q0 -16 21 1', 'M-23 3L20-13 M-21-7Q0 1 21 3',
-    'M-21 1 Q-10-18 0 1T21 1', 'M-19-3H19 M-19 4H19',
-    'M-23 0H23 M-6 0H11 M-6-4v8 M11-4v8', 'M-18 6Q-6 4-4-11 M4 10Q6-5 18-7'
-  ];
+  const icons = ['θ','arcsin','sin θ = a','sin 2θ','≤','2π'];
   const orderOptions = (options, correctIndex) => options.map((_, i) => {
     const original = (i - correctIndex + options.length) % options.length;
     return [options[original], original === 0];
@@ -79,7 +75,7 @@
       const [x,y] = coords[i];
       return '<a class="course-island '+(progress.lessons[t.id]?'done':'')+'" href="'+lessonLink(t)+'" data-island="'+t.id+'" aria-label="'+t.name+'"><g transform="translate('+x+' '+y+')"><g class="island-float">'+
         '<path class="island-left" d="M-65 0 0 34v15L-65 15Z"/><path class="island-right" d="M65 0 0 34v15L65 15Z"/>'+
-        '<path class="island-face tone-'+i+'" d="M0-34 65 0 0 34-65 0Z"/><path class="island-icon" d="'+icons[i]+'"/>'+
+        '<path class="island-face tone-'+i+'" d="M0-34 65 0 0 34-65 0Z"/><text class="island-symbol" x="0" y="4" text-anchor="middle">'+icons[i]+'</text>'+
         '<text class="island-num" x="0" y="22" text-anchor="middle">'+(progress.lessons[t.id]?'✓':i+1)+'</text>'+
         '<text class="island-title" x="0" y="74" text-anchor="middle">'+t.short+'</text></g></g></a>';
     }).join('')+'</svg>';
@@ -140,7 +136,9 @@
     const guide = document.createElement('section');
     guide.className = 'card lesson-guide';
     guide.innerHTML = '<h2>Как рассуждать</h2><ol>'+lessonGuides[topic.id].map(step=>'<li>'+step+'</li>').join('')+'</ol>'+
-      '<div class="course-actions"><a class="course-btn" href="#'+topic.anchor+'">К материалу урока</a><a class="course-btn" href="#lesson-standards">К эталонным задачам</a></div>';
+      '<div class="course-actions"><a class="course-btn" href="#'+topic.anchor+'">К материалу урока</a>'+
+      (topic.file==='inverse.html'?'<a class="course-btn" href="#unit-circle-explained">Единичная окружность</a><a class="course-btn" href="#triangle">Угол по сторонам</a>':'')+
+      '<a class="course-btn" href="#lesson-standards">К эталонным задачам</a></div>';
     main.prepend(steps,intro,guide);
     const check = document.createElement('section');
     check.className = 'card lesson-check';
