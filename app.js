@@ -236,48 +236,6 @@ document.addEventListener("input",event=>{
   if(event.target.id.startsWith("ineq-"))plot("ineq",true);
 });
 window.addEventListener("resize",render);
-const tasks=[
-  ["Ограничение входа","Найдите arcsin(3/2).","В действительных числах не определён, потому что 3/2 > 1."],
-  ["Главная ветвь","Вычислите arccos(cos(4π/3)).","cos(4π/3) = −1/2. В промежутке [0; π] этому значению соответствует 2π/3."],
-  ["Шаметов № 9494","Решите cos x + sin x = 1.","√2 sin(x+π/4) = 1. Получаем x = 2πk или x = π/2 + 2πk."],
-  ["Шаметов № 9518","Решите cos²x = (1 − cos x)/2.","Положим t = cos x. Тогда 2t² + t − 1 = (2t − 1)(t + 1) = 0. Получаем x = ±π/3 + 2πk или x = π + 2πk."],
-  ["Шаметов № 9523","Решите sin x + sin 2x = cos x + 2cos²x.","После раскрытия sin 2x: (sin x − cos x)(1 + 2cos x) = 0. Отсюда x = π/4 + πk или x = ±2π/3 + 2πk."],
-  ["Однородное уравнение","Решите sin²x − 3sin x cos x + 2cos²x = 0.","При cos x = 0 левая часть равна 1. Делим на cos²x и получаем (tg x − 1)(tg x − 2) = 0. Ответ: π/4 + πk или arctg 2 + πk."],
-  ["Границы неравенства","Решите cos x < −1/2.","На одном обороте подходят углы между 2π/3 и 4π/3. Ответ: (2π/3 + 2πk; 4π/3 + 2πk)."],
-  ["Точки разрыва","Решите tg x ≥ 1.","На каждой ветви tg возрастает. Ответ: [π/4 + πk; π/2 + πk). Правая граница исключена, поскольку tg там не определён."]
-];
-const taskMath=[
-  '<mi>arcsin</mi><mo>⁡</mo><mfrac><mn>3</mn><mn>2</mn></mfrac>',
-  '<mi>arccos</mi><mo>(</mo><mi>cos</mi><mo>⁡</mo><mfrac><mrow><mn>4</mn><mi>π</mi></mrow><mn>3</mn></mfrac><mo>)</mo>',
-  '<mi>cos</mi><mi>x</mi><mo>+</mo><mi>sin</mi><mi>x</mi><mo>=</mo><mn>1</mn>',
-  '<msup><mi>cos</mi><mn>2</mn></msup><mi>x</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mi>cos</mi><mi>x</mi></mrow><mn>2</mn></mfrac>',
-  '<mi>sin</mi><mi>x</mi><mo>+</mo><mi>sin</mi><mn>2</mn><mi>x</mi><mo>=</mo><mi>cos</mi><mi>x</mi><mo>+</mo><mn>2</mn><msup><mi>cos</mi><mn>2</mn></msup><mi>x</mi>',
-  '<msup><mi>sin</mi><mn>2</mn></msup><mi>x</mi><mo>−</mo><mn>3</mn><mi>sin</mi><mi>x</mi><mi>cos</mi><mi>x</mi><mo>+</mo><mn>2</mn><msup><mi>cos</mi><mn>2</mn></msup><mi>x</mi><mo>=</mo><mn>0</mn>',
-  '<mi>cos</mi><mi>x</mi><mo>&lt;</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>',
-  '<mi>tg</mi><mi>x</mi><mo>≥</mo><mn>1</mn>'
-];
-const taskAnswers=[
-  "Не определён", "2π/3", "x = 2πk или x = π/2 + 2πk",
-  "x = ±π/3 + 2πk или x = π + 2πk",
-  "x = π/4 + πk или x = ±2π/3 + 2πk",
-  "x = π/4 + πk или x = arctg(2) + πk",
-  "x ∈ (2π/3 + 2πk; 4π/3 + 2πk)",
-  "x ∈ [π/4 + πk; π/2 + πk)"
-];
-function answerMath(text){
-  const atoms=value=>value.match(/arctg|[0-9]+|[xπk]|[^ ]/g).map(t=>{
-    const tag=/^\d+$/.test(t)?"mn":/^(x|π|k|arctg)$/.test(t)?"mi":"mo";
-    return "<"+tag+">"+t+"</"+tag+">";
-  }).join("");
-  if(text==="Не определён")return "<mtext>"+text+"</mtext>";
-  return text.split(/(\d*π\/\d+| или )/).filter(Boolean).map(part=>{
-    if(part===" или ")return "<mtext> или </mtext>";
-    if(!part.includes("/"))return atoms(part);
-    const [a,b]=part.split("/");
-    return "<mfrac><mrow>"+atoms(a)+"</mrow><mn>"+b+"</mn></mfrac>";
-  }).join("");
-}
-if ($("tasks")) $("tasks").innerHTML=tasks.map(([label,q,a],i)=>'<article class="card"><h3>'+label+'</h3><p>'+q.split(' ')[0]+'</p><div class="equation"><math>'+taskMath[i]+'</math></div><details><summary>Решение</summary><p>'+a+'</p><div class="equation"><math>'+answerMath(taskAnswers[i])+'</math></div></details></article>').join("");
 const angles=[
  ["0°","0","0","1","0","—"],["30°","π/6","1/2","√3/2","√3/3","√3"],["45°","π/4","√2/2","√2/2","1","1"],["60°","π/3","√3/2","1/2","√3","√3/3"],["90°","π/2","1","0","—","0"],["120°","2π/3","√3/2","−1/2","−√3","−√3/3"],["135°","3π/4","√2/2","−√2/2","−1","−1"],["150°","5π/6","1/2","−√3/2","−√3/3","−√3"],["180°","π","0","−1","0","—"],["210°","7π/6","−1/2","−√3/2","√3/3","√3"],["225°","5π/4","−√2/2","−√2/2","1","1"],["240°","4π/3","−√3/2","−1/2","√3","√3/3"],["270°","3π/2","−1","0","—","0"],["300°","5π/3","−√3/2","1/2","−√3","−√3/3"],["315°","7π/4","−√2/2","√2/2","−1","−1"],["330°","11π/6","−1/2","√3/2","−√3/3","−√3"],["360°","2π","0","1","0","—"]
 ];

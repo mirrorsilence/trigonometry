@@ -9,13 +9,26 @@
   ];
   const byId = id => document.getElementById(id);
   const one = (id) => courses.find(topic => topic.id === id);
+  const goalByCode = code => trigGoals.find(goal => goal.code === code);
+  const lessonGoals = {
+    branch:['10.2.4.3'], arcs:['10.2.4.1','10.2.4.2'], roots:['10.2.4.4','10.5.1.4'],
+    methods:['10.2.4.5','10.2.4.6'], intervals:['10.2.4.7'], periods:['10.5.1.4','10.2.4.7']
+  };
+  const lessonGuides = {
+    branch:['Сначала изолируй ветвь, на которой функция строго возрастает или убывает. Горизонталь y = a должна пересекать её ровно один раз для каждого допустимого a.','При отражении относительно y = x точка (угол; значение) становится точкой (значение; угол). Поэтому область значений исходной ветви становится областью определения обратной.','На графике выбери cos, оставь ветвь [0; π] и включи отражение. Совмести точку (0; 1) с её образом (1; 0).'],
+    arcs:['Прочитай выражение изнутри. Например, в arcsin(sin(5π/6)) сначала находим число 1/2, потом ищем угол с таким синусом в [−π/2; π/2].','Если обратная функция стоит первой, проверь вход. У arcsin и arccos допустимы только числа от −1 до 1, у arctg и arcctg — любое действительное число.','Синус и тангенс дают симметричные главные углы при смене знака входа. Для arccos и arcctg два таких угла в сумме дают π.'],
+    roots:['Число a задаёт горизонталь y = a. Пересечения с графиком функции показывают решения. На окружности sin — это высота, cos — координата по горизонтали, tg — отношение высоты к горизонтальной координате, ctg — обратное отношение.','Ищи решения сначала за один период. Для sin и cos это 2π, для tg и ctg — π. При a = 1 или a = −1 у sin и cos две симметричные точки совпадают. Если |a| > 1, пересечений нет.','На графике выставь sin x = 1/2. Найди обе точки за оборот, затем сдвинь номер периода и сравни расстояние между повторениями.'],
+    methods:['Если видишь двойной угол или сумму функций, сначала попробуй раскрыть формулу и вынести общий множитель. Приведи уравнение к виду «произведение = 0» и решай каждый множитель отдельно.','В квадратном уравнении относительно sin x или cos x введи t и сразу запиши −1 ≤ t ≤ 1. Реши алгебраическое уравнение, отбрось недопустимые t и вернись к углам.','В однородном уравнении проверь cos x = 0 до деления. Затем подели на cos x для первой степени или на cos² x для второй. Если возводил в квадрат, проверь полученные углы в исходном равенстве.'],
+    intervals:['Сначала реши равенство и отметь границы. Затем проверь одну точку между соседними границами или посмотри, где график лежит выше или ниже уровня a.','Для ≥ и ≤ включаем точку равенства, только если функция определена. Для > и < границы равенства исключаем. Вертикальные разрывы tg и ctg всегда исключены.','Найди ответ за один период и добавь один и тот же сдвиг к обеим границам каждого интервала.'],
+    periods:['Сдвиг на период оставляет значение функции тем же. У tan и cot, обозначенных на сайте tg и ctg, поворот на π меняет знаки обеих координат, поэтому их отношение не меняется.','Если в формуле стоит bx + c, разумно сначала ответить для u = bx + c, а затем решить уравнение или неравенство для x. При b > 0 дели на b обе границы и периодический сдвиг. При b < 0 направления неравенств меняются.','Попробуй tg x ≥ 1: на выбранной ветви π/4 входит, π/2 исключена. Следующая такая же ветвь начинается через π.']
+  };
   const key = 'trigonometry-progress-v1';
   let progress = { lessons:{}, tasks:{}, reflections:{}, missions:{} };
   try { progress = { ...progress, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch {}
   const points = records => Object.values(records).filter(Boolean).length;
   const solved = () => points(progress.tasks);
   const studied = () => points(progress.lessons);
-  const xp = () => studied()*20 + solved()*15 + Object.values(progress.reflections).filter(r=>r.saved).length*25 + points(progress.missions)*10;
+  const xp = () => studied()*20 + solved()*15 + trigGoals.filter(goal=>reflectionFor(goal)?.saved).length*25 + points(progress.missions)*10;
   function save(group, id) {
     try {
       const stored = JSON.parse(localStorage.getItem(key) || '{}');
@@ -40,7 +53,7 @@
     const original = (i - correctIndex + options.length) % options.length;
     return [options[original], original === 0];
   });
-  const lessonLink = t => t.file + '?' + new URLSearchParams({lesson:t.id}) + '#' + t.anchor;
+  const lessonLink = t => t.file + '?' + new URLSearchParams({lesson:t.id});
   const href = window.location.pathname.split('/').pop() || 'index.html';
   const selectedLesson = one(new URLSearchParams(location.search).get('lesson'));
   const currentLesson = selectedLesson?.file === href ? selectedLesson : courses.find(topic => topic.file === href);
@@ -83,7 +96,10 @@
       heading.textContent = t.name;
       const text = document.createElement('p');
       text.textContent = t.goal;
-      preview.append(heading, text);
+      const codes = document.createElement('small');
+      codes.className = 'muted';
+      codes.textContent = lessonGoals[id].join(' · ');
+      preview.append(heading, text, codes);
     };
     show(next.id);
     map.querySelectorAll('[data-island]').forEach(link => {
@@ -118,78 +134,111 @@
     steps.innerHTML = courses.map((item,i)=>'<a class="course-chip" '+(item===topic?'aria-current="step" ':'')+'href="'+lessonLink(item)+'">'+(i+1)+' · '+item.short+'</a>').join('');
     const intro = document.createElement('div');
     intro.className = 'card lesson-overview';
-    intro.innerHTML = '<span class="course-chip">Остров '+(index+1)+' / '+courses.length+'</span><h1>'+topic.name+'</h1><p>'+topic.goal+'</p><p class="muted">'+topic.hint+'</p>';
-    main.prepend(steps,intro);
+    const codes = lessonGoals[topic.id];
+    intro.innerHTML = '<span class="course-chip">Остров '+(index+1)+' / '+courses.length+'</span><h1>'+topic.name+'</h1><p>'+topic.goal+'</p>'+
+      '<div class="course-actions">'+codes.map(code=>'<a class="course-chip" href="goals.html#goal-'+code+'">'+code+'</a>').join('')+'</div>';
+    const guide = document.createElement('section');
+    guide.className = 'card lesson-guide';
+    guide.innerHTML = '<h2>Как рассуждать</h2><ol>'+lessonGuides[topic.id].map(step=>'<li>'+step+'</li>').join('')+'</ol>'+
+      '<div class="course-actions"><a class="course-btn" href="#'+topic.anchor+'">К материалу урока</a><a class="course-btn" href="#lesson-standards">К эталонным задачам</a></div>';
+    main.prepend(steps,intro,guide);
     const check = document.createElement('section');
     check.className = 'card lesson-check';
     check.innerHTML = '<h2>Проверь себя</h2>';
     checkQuestion(check,topic,index);
-    check.insertAdjacentHTML('beforeend','<div class="course-actions"><a class="course-btn" href="feynman.html?goal='+topic.id+'">Объяснить по Фейнману</a>'+
+    check.insertAdjacentHTML('beforeend','<div class="course-actions"><a class="course-btn" href="feynman.html?goal='+codes[0]+'">Объяснить по Фейнману</a>'+
       (courses[index+1]?'<a class="course-btn" href="'+lessonLink(courses[index+1])+'">Следующий остров</a>':'<a class="course-btn" href="goals.html">К целям</a>')+'</div>');
-    main.append(check);
+    const standards = document.createElement('section');
+    standards.id = 'lesson-standards';
+    standards.className = 'lesson-standards';
+    standards.innerHTML = '<h2>Эталонные задачи</h2>' + standardsHTML(codes);
+    main.append(standards,check);
   }
 
-  const exerciseTopic = ['branch','arcs','roots','methods','methods','methods','intervals','periods'];
-  const alternatives = [
-    ['π/2','3/2'], ['4π/3','π/3'], ['x = π/4 + πk','x = 2πk'],
-    ['x = ±π/3 + 2πk','x = ±2π/3 + 2πk'], ['x = π/4 + πk','x = ±π/3 + 2πk'],
-    ['x = π/4 + πk','x = π/4 + 2πk или x = arctg(3) + 2πk'],
-    ['x ∈ [2π/3 + 2πk; 4π/3 + 2πk]','x ∈ (π/3 + 2πk; 2π/3 + 2πk)'],
-    ['x ∈ [π/4 + πk; π/2 + πk]','x ∈ (π/4 + πk; π/2 + πk)']
-  ];
+  const toGoal = value => goalByCode(value) || goalByCode(lessonGoals[value]?.[0]);
+  const goalOptions = () => trigGoals.map(g=>'<option value="'+g.code+'">'+g.code+' — '+g.name+'</option>').join('');
+  const stepsHTML = steps => '<ol class="solution-steps">'+steps.map(step=>'<li>'+step+'</li>').join('')+'</ol>';
+  function standardsHTML(codes) {
+    return workedTrig.filter(([code])=>codes.includes(code)).map(([code,name,question,steps,answer])=>
+      '<article class="card worked-trig"><span class="course-chip">'+code+'</span><h3>'+name+'</h3><p>'+question+'</p>'+
+      '<details><summary>Разобрать решение</summary>'+stepsHTML(steps)+'<p class="result"><strong>Ответ</strong> '+answer+'</p>'+
+      '<p class="muted">В общих формулах k — любое целое число.</p></details></article>').join('');
+  }
   function mountPractice() {
     const list = byId('tasks');
     if (!list) return;
     const filters = document.createElement('div');
     filters.className = 'course-filters';
-    filters.innerHTML = '<label>Цель <select id="task-topic"><option value="">Все темы</option>'+
-      courses.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('')+'</select></label>'+
+    filters.innerHTML = '<label>Цель <select id="task-topic"><option value="">Все цели КТП</option>'+
+      goalOptions()+'</select></label>'+
       '<label>Источник <select id="task-source"><option value="">Все источники</option><option value="sh">Шаметов</option><option value="own">Дополнительные</option></select></label><p role="status"></p>';
     list.before(filters);
-    [...list.children].forEach((card, i) => {
+    byId('practice-standards').innerHTML = standardsHTML(trigGoals.map(goal=>goal.code));
+    const cards = trigPractice.map((task, i) => {
+      const card = document.createElement('article');
+      card.className = 'card';
       const title = document.createElement('span');
       title.className = 'course-chip';
-      title.textContent = progress.tasks[i] ? '✓ Решено' : one(exerciseTopic[i]).name;
-      card.prepend(title);
+      title.textContent = progress.tasks[task.id] ? '✓ Решено · '+task.goal : task.goal;
+      card.append(title);
+      const question = document.createElement('h3');
+      question.textContent = task.question;
+      card.append(question);
+      if(task.source){
+        const origin = document.createElement('p');
+        origin.className = 'muted';
+        origin.textContent = task.source;
+        card.append(origin);
+      }
       const form = document.createElement('form');
       form.innerHTML = '<label>Выбери ответ<select required><option value="">Выбери вариант</option>'+
-        orderOptions([taskAnswers[i],...alternatives[i]],i%3).map(([value,correct])=>'<option value="'+Number(correct)+'">'+value+'</option>').join('')+
+        orderOptions(task.answers,i%3).map(([value,correct])=>'<option value="'+Number(correct)+'">'+value+'</option>').join('')+
         '</select></label><button class="course-btn">Проверить</button><p class="course-feedback" role="status"></p>';
-      card.querySelector('details').before(form);
+      card.append(form);
+      card.insertAdjacentHTML('beforeend','<details><summary>Решение по шагам</summary>'+stepsHTML(task.steps)+'<p><strong>Ответ</strong> '+task.answers[0]+'</p></details>');
       form.addEventListener('submit',event=>{
         event.preventDefault();
         const correct = form.querySelector('select').value==='1';
         form.querySelector('p').textContent = correct?'Верно.':'Пока неверно. Проверь период, область значений или границы. Можно раскрыть решение.';
         form.querySelector('p').dataset.result = correct?'ok':'retry';
-        if(correct){progress.tasks[i]=true;title.textContent='✓ Решено';save('tasks',i);}
+        if(correct){progress.tasks[task.id]=true;title.textContent='✓ Решено · '+task.goal;save('tasks',task.id);}
       });
+      list.append(card);
+      return card;
     });
     const apply = () => {
       const topic = byId('task-topic').value, source = byId('task-source').value;
       let count=0;
-      [...list.children].forEach((card,i)=>{
-        const origin=i>=2&&i<=4?'sh':'own';
-        card.hidden=!!((topic&&topic!==exerciseTopic[i])||(source&&source!==origin));
+      cards.forEach((card,i)=>{
+        const task = trigPractice[i];
+        const origin = task.source ? 'sh' : 'own';
+        card.hidden=!!((topic&&topic!==task.goal)||(source&&source!==origin));
         if(!card.hidden)count++;
       });
       filters.querySelector('p').textContent='Найдено задач: '+count;
     };
     const from = new URLSearchParams(location.search).get('goal');
-    if(one(from)) byId('task-topic').value=from;
+    const filter = toGoal(from);
+    if(filter) byId('task-topic').value=filter.code;
     filters.addEventListener('change',apply);
     apply();
   }
 
+  function reflectionFor(goal) {
+    const isPrimary = lessonGoals[goal.lesson][0] === goal.code;
+    return progress.reflections[goal.code] || (isPrimary ? progress.reflections[goal.lesson] : null);
+  }
   function mountFeynman() {
     const form = byId('feynman-form');
     if (!form) return;
     const select = byId('reflection-goal');
-    select.innerHTML = courses.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('');
+    select.innerHTML = goalOptions();
     const start = new URLSearchParams(location.search).get('goal');
-    if(one(start)) select.value=start;
+    const goal = toGoal(start);
+    if(goal) select.value=goal.code;
     const fields = ['explain','gap','example','level'];
     function load() {
-      const t = one(select.value), record = progress.reflections[t.id] || {};
+      const t = goalByCode(select.value), record = reflectionFor(t) || {};
       fields.forEach(field=>{form.elements[field].value=record[field] || '';});
       byId('reflection-question').textContent=t.prompt;
       byId('reflection-status').textContent=record.saved?'Рефлексия сохранена.':'';
@@ -197,7 +246,7 @@
     function collect(submit) {
       const id=select.value;
       const entry=Object.fromEntries(fields.map(field=>[field,form.elements[field].value]));
-      const saved = submit || !!progress.reflections[id]?.saved;
+      const saved = submit || !!reflectionFor(goalByCode(id))?.saved;
       progress.reflections[id]={...entry,saved};
       save('reflections',id);
     }
@@ -216,15 +265,15 @@
   function mountGoals() {
     const target = byId('learning-goals');
     if (!target) return;
-    target.innerHTML = courses.map((t,i)=>{
-      const lesson = !!progress.lessons[t.id], reflection = !!progress.reflections[t.id]?.saved;
-      const tasks = exerciseTopic.map((id,j)=>id===t.id?j:null).filter(j=>j!==null);
+    target.innerHTML = trigGoals.map(goal=>{
+      const lesson = !!progress.lessons[goal.lesson], reflection = !!reflectionFor(goal)?.saved;
+      const tasks = trigPractice.filter(task=>task.goal===goal.code).map(task=>task.id);
       const solvedForGoal = tasks.filter(j=>progress.tasks[j]).length;
       const milestones=[lesson,reflection,solvedForGoal===tasks.length].filter(Boolean).length;
-      return '<article class="card lesson-card"><span class="course-chip">Цель '+(i+1)+'</span><h2>'+t.name+'</h2><p>'+t.goal+'</p>'+
+      return '<article class="card lesson-card" id="goal-'+goal.code+'"><span class="course-chip">'+goal.code+'</span><h2>'+goal.name+'</h2><p>'+goal.text+'</p>'+
         '<progress max="3" value="'+milestones+'" aria-label="Выполнено этапов: '+milestones+' из 3"></progress>'+
         '<p class="muted">'+(lesson?'Урок пройден':'Урок открыт')+' · задачи '+solvedForGoal+'/'+tasks.length+' · '+(reflection?'рефлексия сохранена':'рефлексия ожидает')+'</p>'+
-        '<div class="course-actions"><a class="course-btn" href="'+lessonLink(t)+'">Урок</a><a class="course-btn" href="practice.html?goal='+t.id+'">Задачи</a><a class="course-btn" href="feynman.html?goal='+t.id+'">Рефлексия</a></div></article>';
+        '<div class="course-actions"><a class="course-btn" href="'+lessonLink(one(goal.lesson))+'">Урок</a><a class="course-btn" href="practice.html?goal='+goal.code+'#practice">Задачи</a><a class="course-btn" href="feynman.html?goal='+goal.code+'">Рефлексия</a></div></article>';
     }).join('');
   }
 
