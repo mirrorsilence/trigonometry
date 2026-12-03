@@ -18,7 +18,7 @@ function angle(x) {
   for (const k of [12,6,4,3,2]) if (m%k===0) {m/=k; d/=k; break;}
   return (n<0?"−":"")+(m===1?"":m)+"π"+(d===1?"":"/"+d);
 }
-function chart(id, lo, hi, bottom, top, square=false) {
+function chart(id, lo, hi, bottom, top, square=false, axis=["x","y"]) {
   const c=$(id), w=c.clientWidth, h=c.clientHeight, d=devicePixelRatio||1;
   c.width=w*d; c.height=h*d;
   const ctx=c.getContext("2d"); ctx.scale(d,d);
@@ -45,7 +45,7 @@ function chart(id, lo, hi, bottom, top, square=false) {
     line(pts,color,width);
   };
   line([[lo,0],[hi,0]],"#a8b4ca",1);line([[0,bottom],[0,top]],"#a8b4ca",1);
-  label(hi,0,"x",4,-6);label(0,top,"y",5,0);
+  label(hi,0,axis[0],4,-6);label(0,top,axis[1],5,0);
   return {line,dot,curve,label};
 }
 function poles(s,lo,hi) {
@@ -109,28 +109,12 @@ const inverseFacts={
   ctg:["Убывает","Ни чётная, ни нечётная","arcctg 0 = π/2; arcctg 1 = π/4","На верхней полуокружности отношение cos x / sin x пробегает все действительные числа. Концы исключаем: на них sin x = 0."]
 };
 function drawInverseCircle(kind,a){
-  const s=specs[kind], c=chart("inverse-circle",-1.3,1.3,-1.3,1.3,true);
-  const points=(lo,hi)=>Array.from({length:81},(_,i)=>{const t=lo+(hi-lo)*i/80;return [Math.cos(t),Math.sin(t)];});
-  c.line(points(0,2*P),"#a8b4ca",1.5);
-  if(stage) {
-    c.line(points(...s.limits),blue,4);
-    for(const t of s.limits)c.dot(Math.cos(t),Math.sin(t),blue,bounded(s));
-  }
-  if(a!==null){
-    const angles=stage?[s.g(a)]:roots(kind,a);
-    for(const t of angles){
-      const x=Math.cos(t),y=Math.sin(t);
-      c.line([[0,0],[x,y]],gold,2);
-      if(kind==="sin")c.line([[0,y],[x,y]],gold,1,[3,3]);
-      if(kind==="cos")c.line([[x,0],[x,y]],gold,1,[3,3]);
-      c.dot(x,y,gold);
-    }
-    if(!stage&&!bounded(s)&&angles.length){
-      const t=angles[0]+P;
-      c.dot(Math.cos(t),Math.sin(t),gold);
-    }
-  }
-  $("circle-note").textContent=(stage?"Синяя дуга — главная ветвь. ":"Золотые точки соответствуют уровню a. ")+({sin:"sin x — высота точки.",cos:"cos x — горизонтальная координата.",tg:"tg x = sin x / cos x.",ctg:"ctg x = cos x / sin x."}[kind]);
+  const s=specs[kind];
+  const angles=a===null?[]:stage?[s.g(a)]:circleAngles(kind,a);
+  drawUnitCircle("inverse-circle",kind,a,angles,{branch:stage?s.limits:null});
+  const branchNote=stage?"Синяя дуга — главная ветвь. ":"Золотые точки дают выбранное значение. ";
+  $("circle-note").textContent=a===null?"На окружности нет точки с такой координатой.":branchNote+circleRule(kind,a)
+    +(stage?" На выбранной дуге остаётся угол "+angle(angles[0])+".":"");
   const [mono,parity,example,reason]=inverseFacts[kind];
   $("inverse-properties").innerHTML=[["Допустимые входы",bounded(s)?"[−1; 1]":"ℝ"],["Углы на выходе",s.range],["Монотонность",mono],["Чётность",parity],["Примеры",example]].map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>').join("");
   $("branch-reason").textContent=reason;
@@ -176,17 +160,62 @@ function intervals(kind,a,sign){
   for(const x of points.slice(0,-1)) if(include(x)&&!pieces.some(([a,b,l,r])=>(x>a&&x<b)||(near(a,x)&&l)||(near(b,x)&&r))) pieces.push([x,x,true,true]);
   return pieces.sort((a,b)=>a[0]-b[0]);
 }
-function circle(cId,values,k,s){
-  const c=$(cId), w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;
-  c.width=w*d;c.height=h*d;
-  const q=c.getContext("2d");q.scale(d,d);q.translate(w/2,h/2);
-  const r=Math.min(w,h)*.37;
-  q.strokeStyle="#a8b4ca";q.beginPath();q.arc(0,0,r,0,2*P);q.moveTo(-r-10,0);q.lineTo(r+10,0);q.moveTo(0,-r-10);q.lineTo(0,r+10);q.stroke();
-  values.forEach((x,i)=>{
-    const a=x+k*s.period, xx=r*Math.cos(a), yy=-r*Math.sin(a);
-    q.strokeStyle=i?gold:blue;q.lineWidth=2;q.beginPath();q.moveTo(0,0);q.lineTo(xx,yy);q.stroke();
-    q.fillStyle=i?gold:blue;q.beginPath();q.arc(xx,yy,5,0,2*P);q.fill();
-  });
+const circlePoint = t => [Math.cos(t),Math.sin(t)];
+const oneTurn = t => (t% (2*P)+2*P)%(2*P);
+const arcPoints = (lo,hi) => Array.from({length:97},(_,i)=>circlePoint(lo+(hi-lo)*i/96));
+function circleAngles(kind,a) {
+  const values=roots(kind,a);
+  return (bounded(specs[kind])?values:[values[0],values[0]+P]).map(oneTurn).sort((x,y)=>x-y);
+}
+function circleRule(kind,a) {
+  if(bounded(specs[kind])&&Math.abs(a)>1)return "Уровень "+num(a)+" лежит за пределами окружности. Координаты её точек принадлежат [−1; 1].";
+  if(kind==="sin")return "На окружности sin θ — высота. Золотая горизонталь отмечает высоту "+num(a)+".";
+  if(kind==="cos")return "На окружности cos θ — координата по горизонтали. Золотая вертикаль отмечает "+num(a)+".";
+  return kind==="tg"
+    ?"У точки P(u; v) тангенс равен v/u. Золотая прямая v = "+num(a)+"·u проходит через точки с таким отношением."
+    :"У точки P(u; v) котангенс равен u/v. Золотая прямая u = "+num(a)+"·v проходит через точки с таким отношением.";
+}
+function drawUnitCircle(id,kind,a,angles,{branch=null,pieces=null}={}) {
+  if(!$(id))return;
+  const c=chart(id,-1.27,1.27,-1.24,1.24,true,["u","v"]);
+  const s=specs[kind], levelColor="#a55c17";
+  c.line(arcPoints(0,2*P),"#9aabbe",1.5);
+  [[1,0,"1",3,15],[-1,0,"−1",-12,15],[0,1,"1",5,-4],[0,-1,"−1",5,14]].forEach(mark=>c.label(...mark));
+  if(branch) {
+    c.line(arcPoints(...branch),blue,4);
+    for(const t of branch)c.dot(...circlePoint(t),blue,bounded(s));
+  }
+  if(a!==null){
+    if(kind==="sin"&&Math.abs(a)<=1)c.line([[-1.15,a],[1.15,a]],levelColor,1.5,[5,4]);
+    if(kind==="cos"&&Math.abs(a)<=1)c.line([[a,-1.15],[a,1.15]],levelColor,1.5,[5,4]);
+    if(!bounded(s)){
+      const [x,y]=circlePoint(s.g(a));
+      c.line([[-1.1*x,-1.1*y],[1.1*x,1.1*y]],levelColor,1.5,[5,4]);
+    }
+  }
+  if(pieces){
+    const shifts=bounded(s)?[0]:[0,P];
+    for(const shift of shifts)for(const [left,right] of pieces){
+      c.line(arcPoints(left+shift,right+shift),blue,5);
+    }
+    const boundaries=roots(kind,a);
+    const actualBoundary=t=>boundaries.some(root=>near((t-root)/s.period,Math.round((t-root)/s.period)))
+      || (s.pole!==undefined&&near((t-s.pole)/P,Math.round((t-s.pole)/P)));
+    for(const shift of shifts)for(const [left,right,closedLeft,closedRight] of pieces){
+      const full=near(right-left,s.period)&&closedLeft&&closedRight;
+      if(full)continue;
+      if(actualBoundary(left))c.dot(...circlePoint(left+shift),blue,closedLeft);
+      if(actualBoundary(right))c.dot(...circlePoint(right+shift),blue,closedRight);
+    }
+  }else{
+    angles.forEach((t,i)=>{
+      const [x,y]=circlePoint(t);
+      c.line([[0,0],[x,y]],levelColor,2);
+      c.line([[x,0],[x,y],[0,y]],"#7e91a4",1,[3,3]);
+      c.dot(x,y,levelColor);
+      c.label(x,y,"P"+(i+1),x>=0?6:-21,y>=0?-7:15);
+    });
+  }
 }
 function plot(prefix,inequality) {
   const kind=$(prefix+"-kind").value,s=specs[kind],a=$("sandbox-value")?readMath($("sandbox-value").value):+$(prefix+"-a").value,k=+$(prefix+"-k").value;
@@ -204,13 +233,24 @@ function plot(prefix,inequality) {
       const shifted=x+j*s.period;
       if(shifted>=lo&&shifted<=hi)c.dot(shifted,a,j===k?gold:blue,j===k);
     }
-    circle("unit-circle",values,k,s);
+    const circleRoots=circleAngles(kind,a);
+    drawUnitCircle("unit-circle",kind,a,circleRoots);
+    const note=$("unit-circle-note");
+    if(note)note.textContent=circleRoots.length?circleRule(kind,a)
+      +" За оборот P₁"+(circleRoots.length===2?" и P₂ отмечают углы ":" отмечает угол ")+circleRoots.map(angle).join(" и ")+
+      (bounded(s)?". Сдвиг на 2π возвращает точку на то же место.":". Противоположные точки отличаются на π и дают одну серию.")
+      :"Координаты единичной окружности лежат в [−1; 1]. Этот уровень не пересекает окружность.";
     $(prefix+"-result").textContent=values.length
       ?"Базовые углы: "+values.map(angle).join(" и ")+". При k = "+k+": "+values.map(x=>angle(x+k*s.period)).join(" и ")+". Общий вид: каждый базовый угол + "+period+"k."
       :"Действительных решений нет: уровень вне [−1; 1].";
     return;
   }
   const sign=$("ineq-sign").value, pieces=intervals(kind,a,sign), selected=k*s.period;
+  drawUnitCircle("ineq-circle",kind,a,[],{pieces});
+  const note=$("ineq-circle-note");
+  if(note)note.textContent=circleRule(kind,a)+(pieces.length
+    ?" Синяя дуга соответствует углам, которые подходят. Закрашенный конец входит, пустой — исключён."
+    :" Подходящих точек на окружности нет.");
   const y=-2.85;
   c.line([[lo,y],[hi,y]],"#b3bccd",1);
   for(let j=-12;j<=12;j++) for(const [l,r,lc,rc] of pieces){
@@ -223,15 +263,98 @@ function plot(prefix,inequality) {
   const repr=([l,r,lc,rc])=>near(l,r)?"{"+angle(l+selected)+"}":(lc?"[":"(")+angle(l+selected)+"; "+angle(r+selected)+(rc?"]":")");
   $("ineq-result").textContent=pieces.length?"На выбранном периоде (k = "+k+"): "+pieces.map(repr).join(" ∪ ")+". Эти части повторяются через "+period+".":"Решений нет.";
 }
+function renderTriangle(){
+  const canvas=$("triangle-diagram");
+  const opposite=+$("triangle-opposite").value, adjacent=+$("triangle-adjacent").value;
+  const kind=$("triangle-kind").value, out=$("triangle-result");
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;
+  canvas.width=w*d;canvas.height=h*d;
+  const ctx=canvas.getContext("2d");
+  ctx.scale(d,d);
+  if(!Number.isFinite(opposite)||!Number.isFinite(adjacent)||opposite<=0||adjacent<=0){
+    out.textContent="Введи два положительных катета.";return;
+  }
+  const hyp=Math.hypot(opposite,adjacent);
+  if(!Number.isFinite(hyp)){out.textContent="Возьми меньшие длины, чтобы можно было вычислить гипотенузу.";return;}
+  const theta=Math.atan2(opposite,adjacent);
+  const maxSide=Math.max(opposite,adjacent);
+  const base=adjacent/maxSide,height=opposite/maxSide;
+  const scale=Math.min((w-64)/base,(h-58)/height);
+  const dx=scale*base,dy=scale*height;
+  const [left,right,bottom,top]=[(w-dx)/2,(w+dx)/2,(h+dy)/2,(h-dy)/2];
+  const legs={
+    sin:[["a",opposite],["c",hyp]],
+    cos:[["b",adjacent],["c",hyp]],
+    tg:[["a",opposite],["b",adjacent]],
+    ctg:[["b",adjacent],["a",opposite]]
+  }[kind];
+  const used=new Map([[legs[0][0],blue],[legs[1][0],gold]]);
+  function side(x1,y1,x2,y2,key){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+    ctx.lineWidth=used.has(key)?3:1.5;ctx.strokeStyle=used.get(key)||"#8793a4";ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(left,bottom);ctx.lineTo(right,bottom);ctx.lineTo(right,top);ctx.closePath();
+  ctx.fillStyle="#eaf1f6";ctx.fill();
+  side(left,bottom,right,bottom,"b");
+  side(right,bottom,right,top,"a");
+  side(left,bottom,right,top,"c");
+  const square=Math.min(12,dx/3,dy/3);
+  side(right-square,bottom,right-square,bottom-square,"");
+  side(right-square,bottom-square,right,bottom-square,"");
+  const radius=Math.min(27,dx*.56);
+  ctx.beginPath();ctx.arc(left,bottom,radius,-theta,0);ctx.strokeStyle="#a93815";ctx.stroke();
+  ctx.font="600 14px system-ui";ctx.fillStyle="#25334a";
+  ctx.fillText("θ",Math.min(right-4,left+radius+3),bottom-5);
+  ctx.fillText("a",right+8,(bottom+top)/2+4);
+  ctx.fillText("b",(left+right)/2-4,bottom+18);
+  ctx.fillText("c",(left+right)/2-11,(bottom+top)/2-10);
+  const [[n,nv],[div,dv]]=legs;
+  const ratio=nv/dv;
+  const labels={sin:"sin",cos:"cos",tg:"tg",ctg:"ctg"};
+  out.textContent="a = "+num(opposite)+" · b = "+num(adjacent)+" · c ≈ "+num(hyp)+
+    ". "+labels[kind]+" θ = "+n+"/"+div+" ≈ "+num(ratio)+". θ = "+specs[kind].inv+
+    "("+n+"/"+div+") ≈ "+num(theta*180/P)+"°.";
+}
+function renderAngleCircle(){
+  const degree=+$("angle-circle-slider").value;
+  const theta=degree*P/180;
+  const [u,v]=circlePoint(theta);
+  const c=chart("angle-circle-diagram",-1.27,1.27,-1.24,1.24,true,["u","v"]);
+  c.line(arcPoints(0,2*P),"#9aabbe",1.5);
+  c.line([[0,0],[u,0],[u,v]],"#7e91a4",2,[4,3]);
+  c.line([[0,0],[u,v]],blue,2.5);
+  c.line(arcPoints(0,theta).map(([x,y])=>[.28*x,.28*y]),gold,2.5);
+  c.dot(u,v,gold);
+  c.label(u,v,"P",u>=0?7:-15,v>=0?-8:14);
+  c.label(1,0,"1",4,15);
+  c.label(0,1,"1",5,-5);
+  $("angle-circle-value").textContent=degree+"°";
+  $("angle-circle-result").textContent="θ = "+degree+"° · cos θ ≈ "+num(u)+" · sin θ ≈ "+num(v)+
+    " · tg θ "+(near(u,0)?"не определён":"≈ "+num(v/u))+
+    " · ctg θ "+(near(v,0)?"не определён":"≈ "+num(u/v))+".";
+}
+if($("triangle-diagram")){
+  document.querySelectorAll("[data-triangle]").forEach(button=>button.addEventListener("click",()=>{
+    const presets={classic:[3,4],thirty:[1,Math.sqrt(3)],fortyfive:[1,1]};
+    const [a,b]=presets[button.dataset.triangle];
+    $("triangle-opposite").value=a;
+    $("triangle-adjacent").value=b;
+    renderTriangle();
+  }));
+}
 function render(){
   if ($("sandbox-mode")) { renderSandbox(); return; }
   if ($("inverse-graph")) inverse();
+  if ($("angle-circle-diagram")) renderAngleCircle();
+  if ($("triangle-diagram")) renderTriangle();
   if ($("eq-graph")) plot("eq",false);
   if ($("ineq-graph")) plot("ineq",true);
 }
 document.addEventListener("input",event=>{
   if ($("sandbox-mode")) { renderSandbox(); return; }
   if(event.target.id.startsWith("inverse-"))inverse();
+  if(event.target.id==="angle-circle-slider")renderAngleCircle();
+  if(event.target.id.startsWith("triangle-"))renderTriangle();
   if(event.target.id.startsWith("eq-"))plot("eq",false);
   if(event.target.id.startsWith("ineq-"))plot("ineq",true);
 });
