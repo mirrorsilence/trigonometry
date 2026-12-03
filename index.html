@@ -1,8 +1,35 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Обратные функции · Тригонометрия</title><link rel="stylesheet" href="style.css?v=3"><script defer src="app.js?v=3"></script><script defer src="formulas.js?v=4"></script><header><a href="index.html">Тригонометрия <small>10 класс</small></a><nav aria-label="Разделы"><a href="index.html" aria-current="page">Обратные функции</a><a href="equations.html">Уравнения</a><a href="inequalities.html">Неравенства</a><a href="practice.html">Задачи</a><a href="sheet.html">Шпаргалка</a><a href="sandbox.html">Песочница</a></nav></header><main><section id="inverse"><div class="intro"><div><p class="eyebrow">10.2А · Уроки 65–70</p><h1>Как из числа<br>получить угол?</h1><p>Одному значению синуса могут соответствовать разные углы. Чтобы получить обратную функцию, оставляем одну ветвь, на которой каждое допустимое значение встречается один раз.</p></div><img src="cover.webp" alt="" width="800" height="400"></div>
-<div class="panel"><h2>От графика к обратной функции</h2><div class="stepper" aria-label="Этапы построения">
-<button data-stage="0" aria-pressed="true">1. Исходный график</button>
-<button data-stage="1" aria-pressed="false">2. Выбрать ветвь</button>
-<button data-stage="2" aria-pressed="false">3. Отразить ветвь</button>
-</div><p id="stage-note"></p><label>Функция <select id="inverse-kind"></select></label><label class="slider">Значение a <output id="inverse-a"></output><input id="inverse-input" type="range" min="-2" max="2" step=".01" value=".5"></label><p id="inverse-range"></p><div class="visuals"><div><canvas id="inverse-graph" role="img" aria-label="Выделенная ветвь прямой функции и её отражение относительно y = x"></canvas><p id="inverse-legend" class="legend"></p></div><div><canvas id="inverse-circle" role="img" aria-label="Главная ветвь на единичной окружности"></canvas><p id="circle-note" class="legend"></p></div></div><p id="inverse-result" class="result" aria-live="polite"></p></div>
-<div class="card"><h3>Свойства выбранной функции</h3><dl id="inverse-properties" class="properties"></dl></div>
-<div class="card"><h3>Почему оставляем именно эту дугу?</h3><p id="branch-reason"></p></div><h2 class="formula-group">Свойства и тождества обратных функций</h2><div id="inverse-identities"></div></section></main></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Карта уроков по тригонометрии. Обратные функции, уравнения и неравенства для 10 класса.">
+  <title>Карта · Тригонометрия</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="course.css?v=1">
+  <script defer src="course.js?v=1"></script>
+</head>
+<body>
+  <header><a href="index.html">Тригонометрия</a><nav aria-label="Разделы"><a href="inverse.html">Обратные функции</a><a href="equations.html">Уравнения</a><a href="inequalities.html">Неравенства</a></nav></header>
+  <main>
+    <section id="map" class="course-hero">
+      <div>
+        <p class="eyebrow">10.2А · УРОКИ 65–88</p>
+        <h1>Тригонометрия</h1>
+        <p class="hero-text">Выбери остров на карте. От главной ветви и единичной окружности до серий корней и интервалов решений.</p>
+        <div class="course-actions"><a id="course-start" class="course-btn primary" href="inverse.html">Начать урок</a><a class="course-btn" href="sandbox.html">Песочница</a></div>
+        <p id="course-summary" class="course-chip"></p>
+      </div>
+      <div class="card island-board">
+        <h2>Карта уроков</h2>
+        <div id="course-map"></div>
+        <div id="course-map-preview" class="map-preview" aria-live="polite"></div>
+      </div>
+    </section>
+    <section id="learn">
+      <h2>Уроки</h2>
+      <div class="lesson-grid" id="lesson-list"></div>
+    </section>
+  </main>
+</body>
+</html>
