@@ -66,6 +66,10 @@ entries.forEach(([title,items],i)=>{
     const card=document.createElement('article');
     card.className='card formula-card';
     card.innerHTML='<div class="equation" tabindex="0"><math>'+math+'</math></div><button type="button">Копировать LaTeX</button>';
+    if (typeof katex !== 'undefined') {
+      const equation = card.firstElementChild;
+      try { katex.render(latex,equation,{output:'mathml',strict:'ignore'}); } catch { /* Keep the native fallback. */ }
+    }
     const button=card.querySelector('button');
     button.addEventListener('click',async()=>{
       try{await navigator.clipboard.writeText(latex);button.textContent='Скопировано';}

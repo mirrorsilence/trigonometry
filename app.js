@@ -133,6 +133,15 @@ function roots(kind,a){
   if(kind==="cos")return Math.abs(a)===1?[b]:[b,-b];
   return [b];
 }
+function generalAngle(base, period) {
+  const shift = period === P ? '\\pi k' : '2\\pi k';
+  if (near(base,0)) return shift;
+  const label = angle(base).replace(/^≈ /, '').replace('−','-').replace('π','\\pi ').replace(',', '{,}');
+  const [numerator, denominator] = label.split('/');
+  const exactAngle = denominator ? '\\frac{'+numerator+'}{'+denominator+'}' : numerator;
+  return exactAngle+'+'+shift;
+}
+function mathText(latex) { return '\\('+latex+'\\)'; }
 function controls(prefix,inequality){
   $(prefix+"-controls").innerHTML='<label>Функция <select id="'+prefix+'-kind">'+options+'</select></label>'
     +(inequality?'<label>Знак <select id="ineq-sign"><option>&gt;</option><option>≥</option><option>&lt;</option><option>≤</option></select></label>':'')
@@ -226,7 +235,6 @@ function plot(prefix,inequality) {
   poles(s,lo,hi).forEach(x=>c.line([[x,-3.65],[x,3.2]],"#b7bfce",1,[3,4]));
   direct(c,s,lo,hi,blue);
   c.line([[lo,a],[hi,a]],gold,1.5,[5,4]);
-  const period=bounded(s)?"2π":"π";
   if(!inequality) {
     const values=roots(kind,a);
     for(let j=-12;j<=12;j++)for(const x of values){
@@ -241,7 +249,7 @@ function plot(prefix,inequality) {
       (bounded(s)?". Сдвиг на 2π возвращает точку на то же место.":". Противоположные точки отличаются на π и дают одну серию.")
       :"Координаты единичной окружности лежат в [−1; 1]. Этот уровень не пересекает окружность.";
     $(prefix+"-result").textContent=values.length
-      ?"Базовые углы: "+values.map(angle).join(" и ")+". При k = "+k+": "+values.map(x=>angle(x+k*s.period)).join(" и ")+". Общий вид: каждый базовый угол + "+period+"k."
+      ?"Общее решение: "+values.map(x=>mathText("x"+(angle(x).startsWith("≈")?"\\approx":"=")+generalAngle(x,s.period))).join(" или ")+", "+mathText("k\\in\\mathbb{Z}")+".\nПри "+mathText("k="+k)+": "+values.map(x=>angle(x+k*s.period)).join(" и ")+"."
       :"Действительных решений нет: уровень вне [−1; 1].";
     return;
   }
@@ -261,7 +269,11 @@ function plot(prefix,inequality) {
     if(b0<=hi&&!near(a0,b0))c.dot(b0,y,color,rc);
   }
   const repr=([l,r,lc,rc])=>near(l,r)?"{"+angle(l+selected)+"}":(lc?"[":"(")+angle(l+selected)+"; "+angle(r+selected)+(rc?"]":")");
-  $("ineq-result").textContent=pieces.length?"На выбранном периоде (k = "+k+"): "+pieces.map(repr).join(" ∪ ")+". Эти части повторяются через "+period+".":"Решений нет.";
+  const approximate = pieces.some(([l,r])=>[l,r].some(x=>angle(x).startsWith("≈")));
+  const general = ([l,r,lc,rc])=>near(l,r) ? "\\{"+generalAngle(l,s.period)+"\\}" : (lc?"[":"(")+generalAngle(l,s.period)+";"+generalAngle(r,s.period)+(rc?"]":")");
+  $("ineq-result").textContent=pieces.length
+    ? (approximate?"Общий ответ с округлёнными границами: ":"Общий ответ: ")+mathText("x\\in "+pieces.map(general).join("\\cup "))+", "+mathText("k\\in\\mathbb{Z}")+".\nПри "+mathText("k="+k)+": "+pieces.map(repr).join(" ∪ ")+ "."
+    :"Решений нет.";
 }
 function renderTriangle(){
   const canvas=$("triangle-diagram");
