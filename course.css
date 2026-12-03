@@ -113,6 +113,13 @@ legend{font-weight:700}
 .reflection-prompt span{display:block}
 .mission{background:#fff8ee;margin-bottom:1rem}
 .mission [role=status]{margin:.55rem 0 0;color:var(--muted)}
+.lesson-guide{padding-top:1.05rem}
+.lesson-guide ol,.solution-steps{padding-left:1.25rem}
+.lesson-guide li+li,.solution-steps li+li{margin-top:.45rem}
+.worked-trig{margin-top:.75rem}
+.worked-trig h3{margin-top:.45rem}
+.worked-trig .result{margin-top:.65rem}
+.course-chip[href]{text-decoration:none}
 .stepper button[aria-pressed=true]{background:var(--mint);color:var(--ink);border-color:#8aad92}
 .equation,.properties div{background:#f2ede6}
 .result{color:#254b41;background:#edf5ed}
