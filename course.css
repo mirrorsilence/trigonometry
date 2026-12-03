@@ -160,3 +160,10 @@ legend{font-weight:700}
   .course-top .course-tabs a{padding-inline:3px}
 }
 @media(prefers-reduced-motion:reduce){.island-float{transition:none}}
+
+.math-inline { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; padding-block: .07em; }
+.math-line { display: block; margin-block: .45rem; }
+.lesson-fold { margin-block: .65rem; }
+.lesson-fold > summary { cursor: pointer; font-weight: 650; }
+.lesson-fold[open] > summary { margin-bottom: .75rem; }
+#eq-result, #ineq-result { white-space: pre-line; }
