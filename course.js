@@ -162,7 +162,9 @@
       goalOptions()+'</select></label>'+
       '<label>Источник <select id="task-source"><option value="">Все источники</option><option value="sh">Шаметов</option><option value="own">Дополнительные</option></select></label><p role="status"></p>';
     list.before(filters);
-    byId('practice-standards').innerHTML = standardsHTML(trigGoals.map(goal=>goal.code));
+    const standards = byId('practice-standards');
+    let standardsTopic;
+    const allCodes = trigGoals.map(goal=>goal.code);
     const cards = trigPractice.map((task, i) => {
       const card = document.createElement('article');
       card.className = 'card';
@@ -197,6 +199,10 @@
     });
     const apply = () => {
       const topic = byId('task-topic').value, source = byId('task-source').value;
+      if(topic!==standardsTopic){
+        standards.innerHTML=standardsHTML(topic?[topic]:allCodes);
+        standardsTopic=topic;
+      }
       let count=0;
       cards.forEach((card,i)=>{
         const task = trigPractice[i];
